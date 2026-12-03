@@ -2,7 +2,7 @@ spring:
   application:
     name: api-gateway
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
     consumer:
       auto-offset-reset: earliest
       value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
@@ -15,9 +15,7 @@ spring:
           globalcors:
             cors-configuration:
               '[/**]':
-                allowedOrigins:
-                  - "http://localhost:5173"
-                  - "http://localhost:3000"
+                allowedOrigins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:3000}
                 allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
                 allowedHeaders: "*"
                 maxAge: 3600
@@ -63,7 +61,7 @@ server:
 api:
   security:
     token:
-      secret: "123"
+      secret:  ${SECURITY_SECRET}
 
 gateway:
   rotas-publicas: POST /auth/sign-in,POST /auth/sign-up,GET /actuator/health
