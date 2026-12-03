@@ -10,5 +10,5 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -DskipTests package
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 COPY --from=build /build/target/*.jar app.jar
-EXPOSE 8082
+EXPOSE 8092
 ENTRYPOINT ["java", "-jar", "app.jar"]
