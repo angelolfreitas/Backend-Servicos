@@ -64,4 +64,4 @@ api:
       secret:  ${SECURITY_SECRET}
 
 gateway:
-  rotas-publicas: POST /auth/sign-in,POST /auth/sign-up,GET /actuator/health
+  rotas-publicas: POST /auth/sign-in,POST /auth/sign-up,GET /actuator/health, POST /auth/forgot-password, POST /auth/reset-password
