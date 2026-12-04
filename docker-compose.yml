@@ -1,0 +1,149 @@
+x-servico: &servico
+  restart: unless-stopped
+  mem_limit: 512m
+  env_file: .env
+  depends_on:
+    mysql:
+      condition: service_healthy
+    kafka:
+      condition: service_started
+
+x-java: &java
+  JAVA_TOOL_OPTIONS: -XX:+UseSerialGC -XX:MaxRAMPercentage=60
+  KAFKA_SERVERS: kafka:9092
+
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms256m
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+
+  mysql:
+    image: mysql:8
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD}"]
+      interval: 10s
+      retries: 10
+
+  usuario-service:
+    <<: *servico
+    image: angelofr/usuario-service:latest
+    environment:
+      <<: *java
+      DB_URL: jdbc:mysql://mysql:3306/usuario_db?createDatabaseIfNotExist=true
+      APP_UPLOAD_DIR: /data/uploads/documentos
+    volumes:
+      - usuario_uploads:/data/uploads
+
+  catalogo-service:
+    <<: *servico
+    image: angelofr/catalogo-service:latest
+    environment:
+      <<: *java
+      DB_URL: jdbc:mysql://mysql:3306/catalogo_db?createDatabaseIfNotExist=true
+      APP_UPLOAD_DIR: /data/uploads
+    volumes:
+      - catalogo_uploads:/data/uploads
+
+  negociacao-service:
+    <<: *servico
+    image: angelofr/negociacao-service:latest
+    environment:
+      <<: *java
+      DB_URL: jdbc:mysql://mysql:3306/negociacao_db?createDatabaseIfNotExist=true
+
+  comunicacao-service:
+    <<: *servico
+    image: angelofr/comunicacao-service:latest
+    environment:
+      <<: *java
+      DB_URL: jdbc:mysql://mysql:3306/comunicacao_db?createDatabaseIfNotExist=true
+      APP_UPLOAD_DIR: /data/uploads
+    volumes:
+      - comunicacao_uploads:/data/uploads
+
+  reputacao-service:
+    <<: *servico
+    image: angelofr/reputacao-service:latest
+    environment:
+      <<: *java
+      DB_URL: jdbc:mysql://mysql:3306/reputacao_db?createDatabaseIfNotExist=true
+
+  suporte-service:
+    <<: *servico
+    image: angelofr/suporte-service:latest
+    environment:
+      <<: *java
+      DB_URL: jdbc:mysql://mysql:3306/suporte_db?createDatabaseIfNotExist=true
+
+  financeiro-service:
+    <<: *servico
+    image: angelofr/financeiro-service:latest
+    environment:
+      <<: *java
+      DB_URL: jdbc:mysql://mysql:3306/financeiro_db?createDatabaseIfNotExist=true
+
+  dashboard-service:
+    <<: *servico
+    image: angelofr/dashboard-service:latest
+    environment:
+      <<: *java
+      DB_URL: jdbc:mysql://mysql:3306/dashboard_db?createDatabaseIfNotExist=true
+
+  api-gateway:
+    <<: *servico
+    image: angelofr/api-gateway:latest
+    depends_on:
+      kafka:
+        condition: service_started
+    environment:
+      <<: *java
+      USUARIO_URL: http://usuario-service:8081
+      CATALOGO_URL: http://catalogo-service:8092
+      NEGOCIACAO_URL: http://negociacao-service:8083
+      COMUNICACAO_URL: http://comunicacao-service:8084
+      REPUTACAO_URL: http://reputacao-service:8085
+      SUPORTE_URL: http://suporte-service:8086
+      FINANCEIRO_URL: http://financeiro-service:8087
+      DASHBOARD_URL: http://dashboard-service:8088
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+    depends_on:
+      - api-gateway
+
+volumes:
+  kafka_data:
+  mysql_data:
+  usuario_uploads:
+  catalogo_uploads:
+  comunicacao_uploads:
+  caddy_data:
