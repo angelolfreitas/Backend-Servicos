@@ -1,3 +1,23 @@
+springdoc:
+    swagger-ui:
+      path: /swagger-ui.html
+      urls:
+        - name: Usuario
+          url: /v3/api-docs/usuario
+        - name: Catalogo
+          url: /v3/api-docs/catalogo
+        - name: Negociacao
+          url: /v3/api-docs/negociacao
+        - name: Comunicacao
+          url: /v3/api-docs/comunicacao
+        - name: Reputacao
+          url: /v3/api-docs/reputacao
+        - name: Suporte
+          url: /v3/api-docs/suporte
+        - name: Financeiro
+          url: /v3/api-docs/financeiro
+        - name: Dashboard
+          url: /v3/api-docs/dashboard
 spring:
   application:
     name: api-gateway
@@ -22,6 +42,38 @@ spring:
           default-filters:
             - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
           routes:
+            - id: docs-usuario
+              uri: ${USUARIO_URL}
+              predicates:
+                - Path=/v3/api-docs/usuario
+            - id: docs-catalogo
+              uri: ${CATALOGO_URL}
+              predicates:
+                - Path=/v3/api-docs/catalogo
+            - id: docs-negociacao
+              uri: ${NEGOCIACAO_URL}
+              predicates:
+                - Path=/v3/api-docs/negociacao
+            - id: docs-comunicacao
+              uri: ${COMUNICACAO_URL}
+              predicates:
+                - Path=/v3/api-docs/comunicacao
+            - id: docs-reputacao
+              uri: ${REPUTACAO_URL}
+              predicates:
+                - Path=/v3/api-docs/reputacao
+            - id: docs-suporte
+              uri: ${SUPORTE_URL}
+              predicates:
+                - Path=/v3/api-docs/suporte
+            - id: docs-financeiro
+              uri: ${FINANCEIRO_URL}
+              predicates:
+                - Path=/v3/api-docs/financeiro
+            - id: docs-dashboard
+              uri: ${DASHBOARD_URL}
+              predicates:
+                - Path=/v3/api-docs/dashboard
             - id: usuario
               uri: ${USUARIO_URL:http://localhost:8081}
               predicates:
@@ -64,4 +116,4 @@ api:
       secret:  ${SECURITY_SECRET}
 
 gateway:
-  rotas-publicas: POST /auth/sign-in,POST /auth/sign-up,GET /actuator/health, POST /auth/forgot-password, POST /auth/reset-password
+  rotas-publicas: POST /auth/sign-in,POST /auth/sign-up,GET /actuator/health,POST /auth/forgot-password,POST /auth/reset-password,GET /swagger-ui.html,GET /swagger-ui/**,GET /webjars/**,GET /v3/api-docs/**
